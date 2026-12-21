@@ -1,7 +1,7 @@
 from pydantic import BaseModel, HttpUrl, PositiveFloat
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-class Ollama(BaseModel):
+class OllamaSettings(BaseModel):
     model_name: str
     base_url: HttpUrl
     timeout: PositiveFloat = 60.0
@@ -17,6 +17,6 @@ class Settings(BaseSettings):
         env_nested_max_split=1, 
         env_file=".env"
     )
-    ollama: Ollama
+    ollama: OllamaSettings
     # database: Database
     

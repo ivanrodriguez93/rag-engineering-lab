@@ -1,10 +1,10 @@
 import httpx
 from app.chat.schema import ChatMessage
-from app.core.config import Ollama
+from app.core.config import OllamaSettings
 
 class OllamaClient:
-    def __init__(self, settings: Ollama, async_http_client: httpx.AsyncClient):
-        self.settings = settings
+    def __init__(self, ollama_settings: OllamaSettings, async_http_client: httpx.AsyncClient):
+        self.settings = ollama_settings
         self.async_http_client = async_http_client
 
     def get_full_url(self) -> str:
