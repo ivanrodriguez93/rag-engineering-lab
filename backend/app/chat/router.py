@@ -1,17 +1,17 @@
 import logging
 from fastapi import APIRouter, HTTPException
 from app.chat.schema import ChatMessage, ChatRequest
-from app.core.dependencies import OllamaClientDep
+from app.chat.dependencies import ChatServiceDep
 
 router = APIRouter()
 
 @router.post("/chat", tags = ["chat"])
 async def chat(
     request: ChatRequest,
-    ollama_client: OllamaClientDep, # Deps injection from dependencies.py
+    chat_service: ChatServiceDep, # Deps injection from dependencies.py
 ) -> ChatMessage:
     try:
-        response = await ollama_client.get_llm_response(request.message)
+        response = await chat_service.chat(request)
         return response
     except Exception:
         logging.exception("Failed to generate response")
