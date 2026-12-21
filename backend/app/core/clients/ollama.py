@@ -1,0 +1,32 @@
+import httpx
+from app.chat.schema import ChatMessage
+from app.core.config import Ollama
+
+class OllamaClient:
+    def __init__(self, settings: Ollama, async_http_client: httpx.AsyncClient):
+        self.settings = settings
+        self.async_http_client = async_http_client
+
+    def get_full_url(self) -> str:
+        return f"{str(self.settings.base_url).rstrip("/")}/api/chat"
+
+    async def get_llm_response(self, message: ChatMessage) -> ChatMessage:
+        payload = {
+            "model": self.settings.model_name,
+            "messages": [
+                message.model_dump()
+            ],
+            "stream": False,
+            "think": False
+        }
+
+        response = await self.async_http_client.post(
+            self.get_full_url(),
+            json=payload,
+            timeout=self.settings.timeout
+        )
+
+        # raise_for_status -> Returns the response on success, or an HTTPStatusError for non-2xx HTTP status codes.
+        data = response.raise_for_status().json()
+
+        return ChatMessage.model_validate(data["message"])
