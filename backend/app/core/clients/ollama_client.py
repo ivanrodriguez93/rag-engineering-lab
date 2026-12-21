@@ -1,5 +1,5 @@
 import httpx
-from app.chat.chat_schema import ChatMessage
+from app.chat.schema import ChatMessage
 import os
 from dotenv import load_dotenv
 
