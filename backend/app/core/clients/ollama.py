@@ -1,5 +1,5 @@
 import httpx
-from app.chat.schema import ChatMessage
+from app.core.schemas import LLMMessage
 from app.core.config import OllamaSettings
 
 class OllamaClient:
@@ -10,7 +10,7 @@ class OllamaClient:
     def get_full_url(self) -> str:
         return f"{str(self.settings.base_url).rstrip("/")}/api/chat"
 
-    async def get_llm_response(self, message: ChatMessage) -> ChatMessage:
+    async def get_llm_response(self, message: LLMMessage) -> LLMMessage:
         payload = {
             "model": self.settings.model_name,
             "messages": [
@@ -29,4 +29,4 @@ class OllamaClient:
         # raise_for_status -> Returns the response on success, or an HTTPStatusError for non-2xx HTTP status codes.
         data = response.raise_for_status().json()
 
-        return ChatMessage.model_validate(data["message"])
+        return LLMMessage.model_validate(data["message"])

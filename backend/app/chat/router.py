@@ -1,6 +1,6 @@
 import logging
 from fastapi import APIRouter, HTTPException
-from app.chat.schema import ChatMessage, ChatRequest
+from app.chat.schemas import ChatMessage, ChatRequest
 from app.chat.dependencies import ChatServiceDep
 
 router = APIRouter()
