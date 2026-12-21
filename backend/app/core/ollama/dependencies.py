@@ -1,7 +1,7 @@
 from fastapi import Request
 from typing import Annotated
 from fastapi import Depends
-from app.core.clients.ollama import OllamaClient
+from app.core.ollama.client import OllamaClient
 
 def get_ollama_client(request: Request) -> OllamaClient:
     """Retrieve the shared Ollama client through the request's application state."""

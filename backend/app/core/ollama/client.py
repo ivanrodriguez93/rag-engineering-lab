@@ -1,6 +1,6 @@
 import httpx
 from app.core.schemas import LLMMessage
-from app.core.config import OllamaSettings
+from app.core.ollama.config import OllamaSettings
 
 class OllamaClient:
     def __init__(self, ollama_settings: OllamaSettings, async_http_client: httpx.AsyncClient):

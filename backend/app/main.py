@@ -3,7 +3,7 @@ from fastapi import FastAPI
 import httpx
 from app.chat import router as chat
 from app.core.config import Settings
-from app.core.clients.ollama import OllamaClient
+from app.core.ollama.client import OllamaClient
 
 
 @asynccontextmanager

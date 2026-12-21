@@ -1,4 +1,4 @@
-from app.core.clients.ollama import OllamaClient
+from app.core.ollama.client import OllamaClient
 from app.chat.schemas import ChatRequest, ChatMessage
 from app.core.schemas import LLMMessage
 
