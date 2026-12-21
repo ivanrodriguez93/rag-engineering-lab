@@ -1,7 +1,7 @@
 import logging
 from fastapi import APIRouter
 from app.clients.ollama_client import generate_response
-from app.schemas.chat_schema import ChatMessage, ChatRequest
+from app.chat.chat_schema import ChatMessage, ChatRequest
 from fastapi import HTTPException
 
 router = APIRouter()
