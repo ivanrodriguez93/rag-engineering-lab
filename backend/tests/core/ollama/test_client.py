@@ -38,6 +38,14 @@ def handler(request: httpx.Request) -> httpx.Response:
         }
     )
 
+def error_handler(request: httpx.Request) -> httpx.Response:
+    return httpx.Response(
+        500, 
+        json={
+            "message": "Something went wrong."
+        }
+    )
+
 @pytest.mark.anyio()
 async def test_llm_response(test_settings, test_llm_message):
     """ @pytest.mark.anyio() -> Allow pytest to execute this async test and wait for its awaited operations. """
@@ -79,4 +87,16 @@ async def test_llm_request(test_settings, test_llm_message):
         assert payload["stream"] is False
         assert payload["think"] is False
 
-        
+
+@pytest.mark.anyio()  
+async def test_llm_http_error(test_settings, test_llm_message):
+    """Verify that the Ollama client raises an HTTPStatusError when the inference server returns HTTP 500."""
+    ollama_settings = OllamaSettings(**test_settings)
+    llm_message = LLMMessage(**test_llm_message)
+
+    transport = httpx.MockTransport(error_handler)
+    async with httpx.AsyncClient(transport=transport) as async_http_client:
+        ollama_client = OllamaClient(ollama_settings, async_http_client)
+        with pytest.raises(httpx.HTTPStatusError) as http_error:
+            await ollama_client.get_llm_response(llm_message)
+            assert http_error.value.response.status_code == 500
