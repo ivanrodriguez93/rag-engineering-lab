@@ -1,8 +1,8 @@
+import json
 import httpx
 import pytest
 from app.core.ollama.client import OllamaClient, OllamaSettings
 from app.core.schemas import LLMMessage
-
 
 @pytest.fixture()
 def anyio_backend():
@@ -27,7 +27,7 @@ def test_llm_message():
     }
 
 
-def handler(request):
+def handler(request: httpx.Request) -> httpx.Response:
     return httpx.Response(
         200, 
         json={
@@ -39,7 +39,7 @@ def handler(request):
     )
 
 @pytest.mark.anyio()
-async def test_get_llm_response(test_settings, test_llm_message):
+async def test_llm_response(test_settings, test_llm_message):
     """ @pytest.mark.anyio() -> Allow pytest to execute this async test and wait for its awaited operations. """
     ollama_settings = OllamaSettings(**test_settings)
     llm_message = LLMMessage(**test_llm_message)
@@ -51,4 +51,32 @@ async def test_get_llm_response(test_settings, test_llm_message):
 
         assert response.role == "assistant"
         assert response.content == "This is a test response."
-    
+
+@pytest.mark.anyio()  
+async def test_llm_request(test_settings, test_llm_message):
+    ollama_settings = OllamaSettings(**test_settings)
+    llm_message = LLMMessage(**test_llm_message)
+    captured_requests: list[httpx.Request] = []
+
+    def capture_request(request: httpx.Request) -> httpx.Response:
+        captured_requests.append(request)
+        return handler(request)
+
+    transport = httpx.MockTransport(capture_request)
+    async with httpx.AsyncClient(transport=transport) as async_http_client:
+        ollama_client = OllamaClient(ollama_settings, async_http_client)
+        await ollama_client.get_llm_response(llm_message)
+
+        assert len(captured_requests) == 1
+
+        request = captured_requests[0]
+        assert request.method == "POST"
+        assert request.url == "http://localhost:11434/api/chat"
+
+        payload = json.loads(request.content)
+        assert payload["model"] == test_settings["model_name"]
+        assert payload["messages"] == [test_llm_message]
+        assert payload["stream"] is False
+        assert payload["think"] is False
+
+        
