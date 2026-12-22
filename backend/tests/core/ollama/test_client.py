@@ -1,4 +1,5 @@
 import json
+from typing import Never
 import httpx
 import pytest
 from app.core.ollama.client import OllamaClient, OllamaSettings
@@ -39,12 +40,17 @@ def handler(request: httpx.Request) -> httpx.Response:
     )
 
 def error_handler(request: httpx.Request) -> httpx.Response:
+    """Simulate an HTTP 500 response from the Ollama server."""
     return httpx.Response(
         500, 
         json={
             "message": "Something went wrong."
         }
     )
+
+def timeout_handler(request: httpx.Request) -> Never:
+    """Simulate a network timeout by raising ReadTimeout before receiving a complete HTTP response."""
+    raise httpx.ReadTimeout("Request timed out", request=request)
 
 @pytest.mark.anyio()
 async def test_llm_response(test_settings, test_llm_message):
@@ -99,4 +105,16 @@ async def test_llm_http_error(test_settings, test_llm_message):
         ollama_client = OllamaClient(ollama_settings, async_http_client)
         with pytest.raises(httpx.HTTPStatusError) as http_error:
             await ollama_client.get_llm_response(llm_message)
-            assert http_error.value.response.status_code == 500
+
+        assert http_error.value.response.status_code == 500
+
+@pytest.mark.anyio()  
+async def test_llm_timeout(test_settings, test_llm_message):
+    ollama_settings = OllamaSettings(**test_settings)
+    llm_message = LLMMessage(**test_llm_message)
+
+    transport = httpx.MockTransport(timeout_handler)
+    async with httpx.AsyncClient(transport=transport) as async_http_client:
+        ollama_client = OllamaClient(ollama_settings, async_http_client)
+        with pytest.raises(httpx.ReadTimeout) as timeout_error:
+            await ollama_client.get_llm_response(llm_message)
