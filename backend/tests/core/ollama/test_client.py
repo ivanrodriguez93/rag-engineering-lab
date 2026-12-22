@@ -1,6 +1,7 @@
 import json
 from typing import Never
 import httpx
+from pydantic import ValidationError
 import pytest
 from app.core.ollama.client import OllamaClient, OllamaSettings
 from app.core.schemas import LLMMessage
@@ -34,6 +35,17 @@ def http_handler(request: httpx.Request) -> httpx.Response:
         json={
             "message": {
                 "role": "assistant",
+                "content": "This is a test response."
+            }
+        }
+    )
+
+def http_invalid_response_handler(request: httpx.Request) -> httpx.Response:
+    return httpx.Response(
+        200, 
+        json={
+            "message": {
+                "role": "invalid role",
                 "content": "This is a test response."
             }
         }
@@ -118,3 +130,18 @@ async def test_llm_timeout(get_settings_mock, get_llm_message_mock):
         ollama_client = OllamaClient(ollama_settings, async_http_client)
         with pytest.raises(httpx.ReadTimeout) as timeout_error:
             await ollama_client.get_llm_response(llm_message)
+
+@pytest.mark.anyio()
+async def test_llm_invalid_response(get_settings_mock, get_llm_message_mock):
+    ollama_settings = OllamaSettings(**get_settings_mock)
+    llm_message = LLMMessage(**get_llm_message_mock)
+
+    transport = httpx.MockTransport(http_invalid_response_handler)
+    async with httpx.AsyncClient(transport=transport) as async_http_client:
+        ollama_client = OllamaClient(ollama_settings, async_http_client)
+        with pytest.raises(ValidationError) as validation_error:
+            await ollama_client.get_llm_response(llm_message)
+
+        error = validation_error.value.errors()[0]
+        assert error["loc"] == ("role",)            # Verify that the validation error belongs to the role field
+        assert error["type"] == "literal_error"     # and that it violates the literal_error constraint.
