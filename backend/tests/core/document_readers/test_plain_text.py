@@ -28,9 +28,11 @@ def test_missing_file_raises_file_not_found_error(tmp_path: Path):
         document_reader.read(file_path)
 
 
-def test_rejects_empty_document(tmp_path: Path):
+# parametrize -> Run this test twice: once with an empty file and once with a file containing only whitespace.
+@pytest.mark.parametrize("content", ["", " \t\n"])
+def test_rejects_empty_document(tmp_path: Path, content):
     file_path = tmp_path / NAME
-    file_path.write_text("", encoding="utf-8")
+    file_path.write_text(content, encoding="utf-8")
 
     document_reader = PlainTextDocumentReader()
     
