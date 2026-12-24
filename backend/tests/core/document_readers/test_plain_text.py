@@ -1,5 +1,5 @@
 from pathlib import Path
-
+import pytest
 from app.core.document_readers.plain_text import PlainTextDocumentReader
 
 CONTENT = """El café está listo.
@@ -16,3 +16,13 @@ def test_reads_utf8_document(tmp_path: Path):
     
     assert data.content == CONTENT
     assert data.file_name == NAME
+
+
+def test_missing_file_raises_file_not_found_error(tmp_path: Path):
+    file_path = tmp_path / NAME
+    # No creamos el archivo para este el test
+
+    document_reader = PlainTextDocumentReader()
+    
+    with pytest.raises(FileNotFoundError):
+        document_reader.read(file_path)
