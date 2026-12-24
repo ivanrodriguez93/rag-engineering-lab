@@ -41,3 +41,24 @@ def test_chat_returns_200(get_llm_message_mock, get_llm_response_mock):
 
     assert response.status_code == 200
     assert data == get_llm_response_mock
+
+
+def test_chat_returns_422():
+    app = FastAPI()
+    app.include_router(router)
+
+    chat_service_mock = Mock(spec=ChatService)
+
+    # Esto es por el ChatServiceDep, tenemos que sobrescribir esa dep
+    def get_chat_service_mock_dependency():
+        return chat_service_mock
+    app.dependency_overrides[get_chat_service] = get_chat_service_mock_dependency
+    
+    test_client = TestClient(app)
+    response = test_client.post(url="/chat", json={}) # Json vacio para testear que salta error
+    
+    assert response.status_code == 422 # Unprocessable Content, contenido no valido del json
+    data = response.json()["detail"]
+    assert data[0]["type"] == "missing"
+    assert data[0]["loc"] == ["body", "message"]
+    chat_service_mock.chat.assert_not_awaited() # Comrpueba que la petición llegó a /chat y FastAPI la rechazó antes de invocar el servicio
