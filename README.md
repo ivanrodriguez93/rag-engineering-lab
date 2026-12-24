@@ -30,6 +30,7 @@ rag/
 - Python 3.14.11 (official system installation)
 - uv
 - Git
+- Ollama installed and running locally
 
 The project uses the system Python installation due to
 compatibility issues with Windows Smart App Control and
@@ -39,18 +40,55 @@ uv-managed Python distributions.
 
 ### Backend
 
-Install project dependencies:
+Start Ollama and download the model used by the example configuration.
 
-```bash
+```powershell
+ollama pull qwen3:8b
+```
+
+From the repository root, install the backend dependencies, create the
+local `.env` if needed, and start FastAPI.
+
+```powershell
 cd backend
 uv sync
+if (-not (Test-Path -LiteralPath '.env')) {
+    Copy-Item -LiteralPath '.env.example' -Destination '.env'
+}
+uv run fastapi dev app/main.py
 ```
 
-Verify the Python environment:
+If you already have a `backend/.env`, check its Ollama settings against
+`backend/.env.example`.
 
-```bash
+To verify the Python environment, run the following from `backend/`.
+
+```powershell
 uv run python --version
 ```
+
+Open [Swagger UI](http://127.0.0.1:8000/docs) and send a `POST /chat`
+request with this JSON body.
+
+```json
+{
+  "message": {
+    "role": "user",
+    "content": "Explain RAG in one sentence."
+  }
+}
+```
+
+A successful request returns HTTP `200` with an assistant message containing
+`role` and `content`.
+
+Run the automated backend tests from `backend/`.
+
+```powershell
+uv run python -m pytest tests/ -v
+```
+
+The tests use simulated responses and can run with Ollama stopped.
 
 ### Frontend
 
@@ -61,28 +99,10 @@ Coming soon.
 The project follows a monorepo structure with independently
 managed frontend and backend applications.
 
-The backend is responsible for document processing, retrieval,
-LLM integration and API endpoints.
+The backend is organized by feature. `app/chat` defines the HTTP contract
+and converts messages between the API and the LLM client. `app/core/ollama`
+handles communication with the local inference server. FastAPI opens the
+shared HTTP client during startup and closes it during shutdown.
 
 The frontend provides the user interface for interacting
 with the RAG system.
-
-## Development Status
-
-Work in progress.
-
-## Commands
-
-### Run backend
-
-```bash
-cd backend
-uv run fastapi dev app/main.py
-```
-
-### Run backend test
-
-```bash
-cd backend
-uv run python -m pytest -v
-```
