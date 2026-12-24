@@ -1,0 +1,43 @@
+from unittest.mock import Mock
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+import pytest
+from app.chat.service import ChatService
+from app.chat.schemas import ChatMessage
+from app.chat.router import router
+from app.chat.dependencies import get_chat_service
+
+@pytest.fixture()
+def get_llm_message_mock():
+    return {
+        "role": "user",
+        "content": "Hello, I´m testing!"
+    }
+
+@pytest.fixture()
+def get_llm_response_mock():
+    return {
+        "role": "assistant",
+        "content": "Hello, you are testing."
+    }
+
+def test_chat_returns_200(get_llm_message_mock, get_llm_response_mock):
+    llm_response = ChatMessage(**get_llm_response_mock)
+
+    app = FastAPI()
+    app.include_router(router)
+
+    chat_service_mock = Mock(spec=ChatService)
+    chat_service_mock.chat.return_value = llm_response
+
+    # Esto es por el ChatServiceDep, tenemos que sobreescribir esa dep
+    def get_chat_service_mock_dependency():
+        return chat_service_mock
+    app.dependency_overrides[get_chat_service] = get_chat_service_mock_dependency
+    
+    test_client = TestClient(app)
+    response = test_client.post(url="/chat", json={ "message": get_llm_message_mock })
+    data = response.json()
+
+    assert response.status_code == 200
+    assert data == get_llm_response_mock
