@@ -38,3 +38,13 @@ def test_rejects_empty_document(tmp_path: Path, content):
     
     with pytest.raises(ValueError):
         document_reader.read(file_path)
+
+
+def test_rejects_invalid_utf8(tmp_path: Path):
+    file_path = tmp_path / NAME
+    file_path.write_bytes(b"\xff") # Escribo un byte que no es utf-8
+
+    document_reader = PlainTextDocumentReader()
+    
+    with pytest.raises(UnicodeDecodeError):
+        document_reader.read(file_path)
