@@ -14,14 +14,21 @@ class FixedSizeChunker:
         self.overlap = settings.overlap
 
     def generate_chunks(self, document: TextDocument) -> list[Chunk]:
+        text = document.content
+        cut_interval = self.chunk_size - self.overlap
         chunks = []
 
-        for index, current_position in enumerate(range(0, len(document.content), self.chunk_size)):
-            new_chunk = Chunk(
-                source_document = document, 
-                content = document.content[current_position : current_position + self.chunk_size], 
-                index = index
+        for index, start in enumerate(range(0, len(text), cut_interval)):
+            end = start + self.chunk_size
+            chunks.append(
+                Chunk(
+                    source_document=document,
+                    content=text[start:end],
+                    index=index,
+                )
             )
-            chunks.append(new_chunk)
-        
+
+            if end >= len(text):
+                break
+
         return chunks
